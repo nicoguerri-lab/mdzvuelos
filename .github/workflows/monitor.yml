@@ -1,0 +1,40 @@
+name: Monitor Pisos de Vuelos
+
+on:
+  schedule:
+    # Se ejecuta cada 2 horas
+    - cron: "0 */2 * * *"
+  workflow_dispatch: # Permite ejecutarlo manualmente con un clic
+
+permissions:
+  contents: write
+
+jobs:
+  check-flights:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar monitoreo de vuelos
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python flight_floor_bot.py
+
+      - name: Guardar historial de precios (last_prices.json)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add last_prices.json || true
+          git diff --staged --quiet || git commit -m "Actualiza estado de precios"
+          git push
